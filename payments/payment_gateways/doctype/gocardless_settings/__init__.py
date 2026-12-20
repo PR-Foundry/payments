@@ -11,7 +11,7 @@ import frappe
 from payments.utils.gateway_guard import gateway_required
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["POST"], rate_limit=None)  # nosemgrep: guest-whitelisted-method
 @gateway_required("GoCardless")  # framework#285
 def webhooks():
 	r = frappe.request

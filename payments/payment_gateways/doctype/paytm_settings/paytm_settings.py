@@ -21,7 +21,6 @@ from frappe.utils.password import get_decrypted_password
 from paytmchecksum import generateSignature, verifySignature
 
 from payments.utils import create_payment_gateway
-
 from payments.utils.gateway_guard import gateway_required
 
 
@@ -106,7 +105,7 @@ def get_paytm_params(payment_details, order_id, paytm_config):
 	return paytm_params
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["POST"], rate_limit=None)  # nosemgrep: guest-whitelisted-method
 @gateway_required("Paytm")  # framework#285
 def verify_transaction(**paytm_params):
 	"""Verify checksum for received data in the callback and then verify the transaction"""

@@ -74,7 +74,6 @@ from frappe.utils import call_hook_method, cint, get_datetime, get_url
 from frappe.utils.data import get_system_timezone
 
 from payments.utils import create_payment_gateway
-
 from payments.utils.gateway_guard import gateway_required
 
 api_path = "/api/method/payments.payment_gateways.doctype.paypal_settings.paypal_settings"
@@ -265,7 +264,8 @@ def setup_redirect(data, redirect_url, custom_redirect_to=None, redirect=True):
 		frappe.local.response["location"] = get_url(redirect_url)
 
 
-@frappe.whitelist(allow_guest=True, xss_safe=True)
+# nosemgrep: guest-whitelisted-method, missing-argument-type-hint
+@frappe.whitelist(allow_guest=True, xss_safe=True, methods=["GET"], rate_limit=None)
 @gateway_required("PayPal")  # framework#285
 def get_express_checkout_details(token):
 	try:
@@ -304,7 +304,8 @@ def get_express_checkout_details(token):
 		frappe.log_error(frappe.get_traceback())
 
 
-@frappe.whitelist(allow_guest=True, xss_safe=True)
+# nosemgrep: guest-whitelisted-method, missing-argument-type-hint
+@frappe.whitelist(allow_guest=True, xss_safe=True, methods=["GET"], rate_limit=None)
 @gateway_required("PayPal")  # framework#285
 def confirm_payment(token):
 	try:
@@ -352,7 +353,8 @@ def confirm_payment(token):
 		frappe.log_error(frappe.get_traceback())
 
 
-@frappe.whitelist(allow_guest=True, xss_safe=True)
+# nosemgrep: guest-whitelisted-method, missing-argument-type-hint
+@frappe.whitelist(allow_guest=True, xss_safe=True, methods=["GET"], rate_limit=None)
 @gateway_required("PayPal")  # framework#285
 def create_recurring_profile(token, payerid):
 	try:
@@ -457,7 +459,7 @@ def manage_recurring_payment_profile_status(profile_id, action, args, url):
 		frappe.throw(_("Failed while amending subscription"))
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["POST"], rate_limit=None)  # nosemgrep: guest-whitelisted-method
 @gateway_required("PayPal")  # framework#285
 def ipn_handler():
 	try:

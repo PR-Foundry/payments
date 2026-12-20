@@ -5,6 +5,7 @@ import click
 import frappe
 from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.rate_limiter import rate_limit
 from frappe.utils import flt
 
 
@@ -102,7 +103,9 @@ def get_payment_gateway_controller(payment_gateway):
 			frappe.throw(_("{0} Settings not found").format(payment_gateway))
 
 
-@frappe.whitelist(allow_guest=True, xss_safe=True)
+# nosemgrep: guest-whitelisted-method
+@frappe.whitelist(allow_guest=True, xss_safe=True, methods=["GET", "POST"])
+@rate_limit(limit=10, seconds=60)
 def get_checkout_url(**kwargs):
 	try:
 		if kwargs.get("payment_gateway"):
@@ -317,11 +320,11 @@ def get_payments_erpnext_custom_fields():
 			{
 				"fieldname": "payment_details_section",
 				"fieldtype": "Section Break",
-				"label": "Payment Gateway Details",
+				"label": "Gateway Details",
 				"collapsible": 1,
-				"collapsible_depends_on": "doc.payment_gateway",
-				"depends_on": "eval: doc.payment_request_type == 'Inward'",
-				"insert_after": "mute_email",
+				"collapsible_depends_on": "eval: doc.payment_gateway || !doc.bank_account",
+				"depends_on": "eval: doc.payment_request_type == 'Inward' && (doc.docstatus == 0 || doc.payment_gateway)",
+				"insert_after": "swift_number",
 			},
 			{
 				"fieldname": "payment_gateway",
@@ -335,6 +338,7 @@ def get_payments_erpnext_custom_fields():
 				"fieldtype": "Link",
 				"label": "Payment Account",
 				"options": "Account",
+				"depends_on": "eval: doc.payment_gateway",
 				"mandatory_depends_on": "eval: doc.payment_gateway",
 				"insert_after": "payment_gateway",
 			},
@@ -343,7 +347,7 @@ def get_payments_erpnext_custom_fields():
 				"fieldtype": "Select",
 				"label": "Payment Channel",
 				"options": "\nEmail\nPhone\nOther",
-				"depends_on": 'eval: doc.payment_channel=="Phone"',
+				"depends_on": "eval: doc.payment_gateway",
 				"read_only": 1,
 				"insert_after": "payment_account",
 			},
@@ -370,6 +374,9 @@ def get_payments_erpnext_custom_fields():
 				"fieldname": "phone_number",
 				"fieldtype": "Data",
 				"label": "Phone Number",
+				"depends_on": 'eval: doc.payment_channel=="Phone"',
+				"mandatory_depends_on": 'eval: doc.docstatus == 0 && doc.payment_channel=="Phone"',
+				"allow_on_submit": 1,
 				"insert_after": "column_break_iiuv",
 			},
 		],

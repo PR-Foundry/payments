@@ -4,11 +4,11 @@ import json
 
 import frappe
 from frappe import _
+from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, flt
 
-from payments.utils.utils import validate_integration_request
-
 from payments.utils.gateway_guard import gateway_required
+from payments.utils.utils import validate_integration_request
 
 no_cache = 1
 
@@ -66,7 +66,8 @@ def get_api_key():
 
 
 # Guest checkout: buyers pay without a site account.
-@frappe.whitelist(allow_guest=True)  # nosemgrep
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
+@rate_limit(limit=10, seconds=60)
 @gateway_required("Razorpay")  # framework#285
 def make_payment(
 	razorpay_payment_id: str,

@@ -1,7 +1,7 @@
 from payments.utils.utils import (
-	assert_payable,
 	add_payment_gateway_account_child_columns,
 	after_install,
+	assert_payable,
 	before_install,
 	create_payment_gateway,
 	delete_custom_fields,
